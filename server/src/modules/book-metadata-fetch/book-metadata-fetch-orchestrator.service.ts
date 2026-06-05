@@ -16,6 +16,7 @@ import { BookMetadataFetchEligibilityService } from './book-metadata-fetch-eligi
 import { BookMetadataFetchGateway } from './book-metadata-fetch.gateway';
 import { BookMetadataFetchQueueRepository } from './book-metadata-fetch-queue.repository';
 import { BookMetadataFetchSessionService } from './book-metadata-fetch-session.service';
+import { FileWriteService } from '../file-write/file-write.service';
 
 const POLL_INTERVAL_MS = 4_000;
 const BATCH_SIZE = 1;
@@ -40,6 +41,7 @@ export class BookMetadataFetchOrchestratorService implements OnApplicationBootst
     private readonly session: BookMetadataFetchSessionService,
     private readonly throttleTracker: ProviderThrottleTracker,
     private readonly notificationService: NotificationService,
+    private readonly fileWriteService: FileWriteService,
     @Optional() private readonly gateway?: BookMetadataFetchGateway,
   ) {}
 
@@ -223,6 +225,14 @@ export class BookMetadataFetchOrchestratorService implements OnApplicationBootst
           ),
         );
 
+      // AUTO-WRITE METADATA TO FILE
+      void this.fileWriteService.writeToFile(bookId, 'auto', undefined, false, false, true)
+        .catch((err: Error) =>
+          this.logger.debug(
+            `[book.metadata_fetch.auto_write] [skip] bookId=${bookId} error="${sanitizeLogValue(err.message)}" - auto-write skipped`,
+          ),
+        );
+
       this.logger.debug(`[book.metadata_fetch] [end] bookId=${bookId} durationMs=${Date.now() - startedAt} - metadata fetch completed`);
       await this.queueRepo.markDone(bookId);
       this.session.incrementDone();
@@ -233,7 +243,7 @@ export class BookMetadataFetchOrchestratorService implements OnApplicationBootst
       const httpStatus = extractHttpStatus(error);
       const errorClass = error instanceof Error ? error.name : 'Error';
       this.logger.warn(
-        `[book.metadata_fetch] [fail] bookId=${bookId} durationMs=${Date.now() - startedAt} status=${httpStatus ?? 'none'} errorClass=${errorClass} error="${sanitizeLogValue(message.slice(0, 200))}" - metadata fetch failed`,
+        `[book.metadata_fetch] [fail] bookId=${bookId} durationMs=${Date.now() - startedAt} status=${httpStatus ?? 'none'} errorClass=${errorClass} error="${sanitizeLogValue(message.slice(0, 200))}..." - metadata fetch failed`,
       );
       await this.queueRepo.markFailed(bookId, message, httpStatus);
       this.session.setCurrentItemName(null);
