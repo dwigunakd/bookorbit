@@ -27,6 +27,7 @@ import { BookDockRepository } from './book-dock.repository';
 import { BookDockEventsService, BOOK_DOCK_FILE_INGESTED } from './book-dock-events.service';
 import { BookDockGateway } from './book-dock.gateway';
 import type { BookDockFileRow } from '../../db/schema';
+import { FileWriteService } from '../file-write/file-write.service';
 
 type Db = NodePgDatabase<typeof schema>;
 
@@ -70,6 +71,7 @@ export class BookDockFinalizeService implements OnModuleInit {
     private readonly events: BookDockEventsService,
     private readonly gateway: BookDockGateway,
     private readonly notificationService: NotificationService,
+    private readonly fileWriteService: FileWriteService,
     @Optional() private readonly seriesIdentity?: SeriesIdentityService,
   ) {}
 
@@ -236,6 +238,12 @@ export class BookDockFinalizeService implements OnModuleInit {
       } catch (err) {
         await this.storage.moveToPath(destPath, row.absolutePath).catch(() => {});
         throw err;
+      }
+
+      try {
+        await this.fileWriteService.writeToFile(bookId, 'auto');
+      } catch (err) {
+        this.logger.warn(`Failed to write metadata to file for book ${bookId}: ${err instanceof Error ? err.message : String(err)}`);
       }
 
       await this.cleanupBookDockRecord(row);

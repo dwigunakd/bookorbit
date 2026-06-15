@@ -10,6 +10,7 @@ import { MetadataFetchModule } from '../metadata-fetch/metadata-fetch.module';
 import { MetadataModule } from '../metadata/metadata.module';
 import { MetadataScoreModule } from '../metadata-score/metadata-score.module';
 import { NotificationModule } from '../notification/notification.module';
+import { FileWriteModule } from '../file-write/file-write.module'; // ADD THIS
 import { BookMetadataFetchConfigService } from './book-metadata-fetch-config.service';
 import { BookMetadataFetchController } from './book-metadata-fetch.controller';
 import { BookMetadataFetchEligibilityService } from './book-metadata-fetch-eligibility.service';
@@ -27,6 +28,7 @@ import { BookMetadataFetchSessionService } from './book-metadata-fetch-session.s
     MetadataScoreModule,
     forwardRef(() => NotificationModule),
     AuthModule,
+    FileWriteModule, // ADD THIS
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

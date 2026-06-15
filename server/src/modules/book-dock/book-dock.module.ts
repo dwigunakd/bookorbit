@@ -10,6 +10,7 @@ import { MetadataFetchModule } from '../metadata-fetch/metadata-fetch.module';
 import { MetadataModule } from '../metadata/metadata.module';
 import { NotificationModule } from '../notification/notification.module';
 import { UploadModule } from '../upload/upload.module';
+import { FileWriteModule } from '../file-write/file-write.module';
 import { BookDockController } from './book-dock.controller';
 import { BookDockEventsService } from './book-dock-events.service';
 import { BookDockFinalizeService } from './book-dock-finalize.service';
@@ -29,6 +30,7 @@ import { BookDockRepository } from './book-dock.repository';
     MetadataModule,
     forwardRef(() => NotificationModule),
     AppSettingsModule,
+    FileWriteModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
